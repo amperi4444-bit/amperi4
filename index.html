@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Умный Калькулятор Систем Безопасности</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body {
+            background-color: var(--tg-theme-bg-color, #f5f5f7);
+            color: var(--tg-theme-text-color, #000000);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        /* Скрытие стрелок у числовых инпутов */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="p-4 max-w-md mx-auto pb-36">
+
+    <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-4">
+        <h1 class="text-xl font-bold text-gray-800 mb-2">Калькулятор сметы 📊</h1>
+        <div class="mb-1">
+            <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Имя заказчика / Компания</label>
+            <input type="text" id="client_name" value="Частное лицо" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500 transition">
+        </div>
+    </div>
+
+    <div class="flex gap-1 overflow-x-auto no-scrollbar mb-4 bg-gray-200 p-1 rounded-xl">
+        <button onclick="switchTab('cctv')" id="tab_btn_cctv" class="flex-1 text-center py-2 px-2 rounded-lg text-xs font-bold transition bg-white text-blue-600 shadow-sm whitespace-nowrap">🎥 Видео</button>
+        <button onclick="switchTab('scud')" id="tab_btn_scud" class="flex-1 text-center py-2 px-2 rounded-lg text-xs font-bold transition text-gray-600 whitespace-nowrap">🔑 СКУД</button>
+        <button onclick="switchTab('fire')" id="tab_btn_fire" class="flex-1 text-center py-2 px-2 rounded-lg text-xs font-bold transition text-gray-600 whitespace-nowrap">🔥 Пожарная</button>
+        <button onclick="switchTab('security')" id="tab_btn_security" class="flex-1 text-center py-2 px-2 rounded-lg text-xs font-bold transition text-gray-600 whitespace-nowrap">🛡️ Охрана</button>
+    </div>
+
+    <div id="tab_cctv" class="tab-content active">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-4">
+            <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Класс оборудования</label>
+            <select id="equip_class" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                <option value="tiandy">Бюджетный (Tiandy)</option>
+                <option value="hiwatch">Средний класс (HiWatch/Dahua)</option>
+                <option value="premium">Премиум (IP с аналитикой)</option>
+            </select>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-4">
+            <h2 class="text-sm font-bold text-gray-700 uppercase mb-3">Камеры и коробки</h2>
+            
+            <div class="flex justify-between items-center mb-4">
+                <span class="text-sm font-medium text-gray-800">🎥 Внутренние камеры</span>
+                <div class="flex items-center gap-2">
+                    <button onclick="changeVal('indoor', -1)" class="w-8 h-8 bg-gray-100 active:bg-gray-200 rounded-lg font-bold text-lg">-</button>
+                    <span id="indoor_count" class="w-6 text-center font-semibold">2</span>
+                    <button onclick="changeVal('indoor', 1)" class="w-8 h-8 bg-gray-100 active:bg-gray-200 rounded-lg font-bold text-lg">+</button>
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center mb-4">
+                <span class="text-sm font-medium text-gray-800">📹 Уличные камеры</span>
+                <div class="flex items-center gap-2">
+                    <button onclick="changeVal('outdoor', -1)" class="w-8 h-8 bg-gray-100 active:bg-gray-200 rounded-lg font-bold text-lg">-</button>
+                    <span id="outdoor_count" class="w-6 text-center font-semibold">2</span>
+                    <button onclick="changeVal('outdoor', 1)" class="w-8 h-8 bg-gray-100 active:bg-gray-200 rounded-lg font-bold text-lg">+</button>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-100 pt-3">
+                <label class="block text-xs text-gray-400 mb-1">Монтажные коробки для камер</label>
+                <select id="cctv_boxes" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                    <option value="0">Не нужны</option>
+                    <option value="1">1 шт.</option><option value="2">2 шт.</option><option value="3">3 шт.</option>
+                    <option value="4">4 шт.</option><option value="5">5 шт.</option><option value="6">6 шт.</option>
+                    <option value="7">7 шт.</option><option value="8">8 шт.</option><option value="9">9 шт.</option>
+                    <option value="10">10 шт.</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-4">
+            <h2 class="text-sm font-bold text-gray-700 uppercase mb-3">Сетевое оборудование и Архив</h2>
+            <div class="mb-3">
+                <label class="block text-xs text-gray-400 mb-1">Регистратор PoE</label>
+                <select id="dvr_ports" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                    <option value="no">НЕ НУЖЕН</option>
+                    <option value="4">4 порта</option>
+                    <option value="6">6 портов</option>
+                    <option value="8">8 портов</option>
+                    <option value="16">16 портов</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="block text-xs text-gray-400 mb-1">Коммутатор PoE</label>
+                <select id="poe_ports" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                    <option value="no">НЕ НУЖЕН</option>
+                    <option value="4">4 порта</option>
+                    <option value="6">6 портов</option>
+                    <option value="8">8 портов</option>
+                    <option value="16">16 портов</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs text-gray-400 mb-1">Жесткий диск (Архив)</label>
+                <select id="hdd" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                    <option value="0">Не нужен</option>
+                    <option value="1">1 Тбайт 💾</option><option value="2">2 Тбайт 💾</option>
+                    <option value="4">4 Тбайт 💾</option><option value="6">6 Тбайт 💾</option>
+                    <option value="8">8 Тбайт 💾</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-4">
+            <h2 class="text-sm font-bold text-gray-700 uppercase mb-3">Прокладка кабеля (0 - 300 м)</h2>
+            
+            <div class="grid grid-cols-2 gap-2 mb-4">
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Место прокладки</label>
+                    <select id="cctv_placement" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                        <option value="wall">Стена</option>
+                        <option value="ceiling">Потолок</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Тип основания</label>
+                    <select id="cctv_base_type" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                        <option value="drywall">Гипсокартон</option>
+                        <option value="brick">Кирпич</option>
+                        <option value="concrete">Бетон</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <div class="flex justify-between text-sm mb-1">
+                    <span class="text-gray-700">〰️ В гофре</span>
+                    <span class="font-bold text-blue-600"><span id="gofra_val">10</span> м</span>
+                </div>
+                <input type="range" id="gofra" min="0" max="300" step="5" value="10" oninput="updateSliders()" class="w-full accent-blue-600 h-2 bg-gray-100 rounded-lg cursor-pointer">
+            </div>
+            <div class="mb-4">
+                <div class="flex justify-between text-sm mb-1">
+                    <span class="text-gray-700">📦 В коробе</span>
+                    <span class="font-bold text-blue-600"><span id="korob_val">0</span> м</span>
+                </div>
+                <input type="range" id="korob" min="0" max="300" step="5" value="0" oninput="updateSliders()" class="w-full accent-blue-600 h-2 bg-gray-100 rounded-lg cursor-pointer">
+            </div>
+            <div class="mb-4">
+                <div class="flex justify-between text-sm mb-1">
+                    <span class="text-gray-700">💨 По воздуху</span>
+                    <span class="font-bold text-blue-600"><span id="air_val">0</span> м</span>
+                </div>
+                <input type="range" id="air" min="0" max="300" step="5" value="0" oninput="updateSliders()" class="w-full accent-blue-600 h-2 bg-gray-100 rounded-lg cursor-pointer">
+            </div>
+            <div>
+                <div class="flex justify-between text-sm mb-1">
+                    <span class="text-gray-700">🧱 В штробе</span>
+                    <span class="font-bold text-blue-600"><span id="shtroba_val">0</span> м</span>
+                </div>
+                <input type="range" id="shtroba" min="0" max="300" step="5" value="0" oninput="updateSliders()" class="w-full accent-blue-600 h-2 bg-gray-100 rounded-lg cursor-pointer">
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-4">
+            <h2 class="text-sm font-bold text-gray-700 uppercase mb-3">Материалы и расходники</h2>
+            <div class="mb-4">
+                <div class="flex justify-between text-sm mb-1">
+                    <span class="text-gray-700">🔌 Кабель UTP 4*2*0.52</span>
+                    <span class="font-bold text-blue-600"><span id="cctv_utp_val">0</span> м</span>
+                </div>
+                <input type="range" id="cctv_utp_cable" min="0" max="300" step="10" value="0" oninput="updateCctvMaterials()" class="w-full accent-blue-600 h-2 bg-gray-100 rounded-lg cursor-pointer">
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">RJ-45 (шт)</label>
+                    <select id="cctv_connectors" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-2 py-1.5 text-xs focus:outline-none">
+                        <option value="0">Не нужен</option>
+                        <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+                        <option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
+                        <option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option>
+                        <option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Стяжки (уп)</label>
+                    <select id="cctv_zip_ties" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-2 py-1.5 text-xs focus:outline-none">
+                        <option value="0">Не нужны</option>
+                        <option value="0.5">0.5 уп.</option>
+                        <option value="1">1 уп.</option>
+                        <option value="1.5">1.5 уп.</option>
+                        <option value="2">2 уп.</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Изолента (шт)</label>
+                    <select id="cctv_electrical_tape" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-2 py-1.5 text-xs focus:outline-none">
+                        <option value="0">Не нужна</option>
+                        <option value="0.3">0.3 шт.</option>
+                        <option value="0.5">0.5 шт.</option>
+                        <option value="1">1 шт.</option>
+                        <option value="2">2 шт.</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-4">
+            <h2 class="text-sm font-bold text-gray-700 uppercase mb-3">Условия монтажа</h2>
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Высотность</label>
+                    <select id="height" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                        <option value="1.0">Обычная (&lt;3м)</option>
+                        <option value="1.3">Высотные (+30%)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Стесненность</label>
+                    <select id="congested" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                        <option value="no">Не брать</option>
+                        <option value="yes">Брать (+25%)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab_scud" class="tab-content">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-4">
+            <h2 class="text-sm font-bold text-gray-700 uppercase mb-3">Контроллеры и Замки</h2>
+            <div class="mb-3">
+                <label class="block text-xs text-gray-400 mb-1">Контроллер (шт / дверей)</label>
+                <select id="scud_controller" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                    <option value="0">Не нужен</option>
+                    <option value="1">1 дверь</option>
+                    <option value="2">2 двери</option>
+                    <option value="3">3 двери</option>
+                    <option value="4">4 двери</option>
+                    <option value="5">5 дверей</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="block text-xs text-gray-400 mb-1">Замки электромагнитные</label>
+                <select id="scud_lock" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                    <option value="no">Не нужен</option>
+                    <option value="100">Магнитный замок 100 кг</option>
+                    <option value="180">Магнитный замок 180 кг</option>
+                    <option value="250">Магнитный замок 250 кг</option>
+                    <option value="300">Магнитный замок 300 кг</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="block text-xs text-gray-400 mb-1">Электромеханические защёлки</label>
+                <select id="scud_latch" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                    <option value="no">Не нужен</option>
+                    <option value="no_open">Нормально открытого типа (НО)</option>
+                    <option value="no_close">Нормально закрытого типа (НЗ)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs text-gray-400 mb-1">Ригельные замки</label>
+                <select id="scud_rigel" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                    <option value="no">Не нужен</option>
+                    <option value="no_open">Нормально открытого типа (НО)</option>
+                    <option value="no_close">Нормально закрытого типа (НЗ)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-4">
+            <h2 class="text-sm font-bold text-gray-700 uppercase mb-3">Периферия и Ключи</h2>
+            <div class="mb-3">
+                <label class="block text-xs text-gray-400 mb-1">Считыватели</label>
+                <select id="scud_readers" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                    <option value="0">Не нужен</option>
+                    <option value="1">1 шт.</option><option value="2">2 шт.</option>
+                    <option value="3">3 шт.</option><option value="4">4 шт.</option><option value="5">5 шт.</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="block text-xs text-gray-400 mb-1">Кнопки выхода</label>
+                <select id="scud_buttons" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                    <option value="0">Не нужен</option>
+                    <option value="1">1 шт.</option><option value="2">2 шт.</option>
+                    <option value="3">3 шт.</option><option value="4">4 шт.</option><option value="5">5 шт.</option>
+                </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Тип ключей</label>
+                    <select id="scud_key_type" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                        <option value="brelok">Брелки</option>
+                        <option value="card">Карточки</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Кол-во ключей (0-100)</label>
+                    <input type="number" id="scud_keys_qty" min="0" max="100" value="10" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 text-sm focus:outline-none">
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-4">
+            <h2 class="text-sm font-bold text-gray-700 uppercase mb-3">Питание и Разблокировка</h2>
+            <div class="mb-3">
+                <label class="block text-xs text-gray-400 mb-1">Блоки питания</label>
+                <select id="scud_bp" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                    <option value="0">Не нужен</option>
+                    <option value="1">1 Ah</option><option value="2">2 Ah</option>
+                    <option value="3">3 Ah</option><option value="4">4 Ah</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="block text-xs text-gray-400 mb-1">Аккумуляторная батарея</label>
+                <select id="scud_akb" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                    <option value="no">Не нужен</option>
+                    <option value="7">7 Ah</option>
+                    <option value="18">18 Ah</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="block text-xs text-gray-400 mb-1">Кнопка разблокировки двери ST ER-115</label>
+                <select id="scud_er115" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                    <option value="0">Не нужен</option>
+                    <option value="1">1 шт.</option><option value="2">2 шт.</option>
+                    <option value="3">3 шт.</option><option value="4">4 шт.</option><option value="5">5 шт.</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="block text-xs text-gray-400 mb-1">Кнопка разблокировки уличная с ключом</label>
+                <select id="scud_btn_street" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                    <option value="0">Не нужен</option>
+                    <option value="1">1 шт.</option><option value="2">2 шт.</option>
+                    <option value="3">3 шт.</option><option value="4">4 шт.</option><option value="5">5 шт.</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs text-gray-400 mb-1">Разблокировка дверей при пожаре УК/ВК</label>
+                <select id="scud_fire_ukvk" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                    <option value="no">Не нужен</option>
+                    <option value="yes">Нужен</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-4">
+            <h2 class="text-sm font-bold text-gray-700 uppercase mb-4">Монтаж и Кабель СКУД</h2>
+            
+            <div class="grid grid-cols-2 gap-2 mb-4">
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Место прокладки</label>
+                    <select id="scud_placement" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                        <option value="wall">Стена</option>
+                        <option value="ceiling">Потолок</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Тип основания</label>
+                    <select id="scud_base_type" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                        <option value="drywall">Гипсокартон</option>
+                        <option value="brick">Кирпич</option>
+                        <option value="concrete">Бетон</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="block text-xs text-gray-400 mb-1">Монтажные коробки</label>
+                <select id="scud_boxes" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                    <option value="0">Не нужен</option>
+                    <option value="1">1 шт.</option><option value="2">2 шт.</option>
+                    <option value="3">3 шт.</option><option value="4">4 шт.</option><option value="5">5 шт.</option>
+                </select>
+            </div>
+
+            <div class="mb-4 pt-2">
+                <h3 class="text-xs font-semibold text-gray-500 uppercase mb-2">Кабельные Трассы (0 - 300 м)</h3>
+                <div class="mb-4">
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-gray-700">〰️ В гофре ПВХ</span>
+                        <span class="font-bold text-blue-600"><span id="scud_gofra_val">0</span> м</span>
+                    </div>
+                    <input type="range" id="scud_gofra" min="0" max="300" step="5" value="0" oninput="updateScudTraverses()" class="w-full accent-blue-600 h-2 bg-gray-100 rounded-lg cursor-pointer">
+                </div>
+                <div class="mb-4">
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-gray-700">📦 В коробе ПВХ</span>
+                        <span class="font-bold text-blue-600"><span id="scud_korob_val">0</span> м</span>
+                    </div>
+                    <input type="range" id="scud_korob" min="0" max="300" step="5" value="0" oninput="updateScudTraverses()" class="w-full accent-blue-600 h-2 bg-gray-100 rounded-lg cursor-pointer">
+                </div>
+                <div class="mb-4">
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-gray-700">💨 По воздуху</span>
+                        <span class="font-bold text-blue-600"><span id="scud_air_val">0</span> м</span>
+                    </div>
+                    <input type="range" id="scud_air" min="0" max="300" step="5" value="0" oninput="updateScudTraverses()" class="w-full accent-blue-600 h-2 bg-gray-100 rounded-lg cursor-pointer">
+                </div>
+                <div class="mb-4">
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-gray-700">🧱 В штробе</span>
+                        <span class="font-bold text-blue-600"><span id="scud_shtroba_val">0</span> м</span>
+                    </div>
+                    <input type="range" id="scud_shtroba" min="0" max="300" step="5" value="0" oninput="updateScudTraverses()" class="w-full accent-blue-600 h-2 bg-gray-100 rounded-lg cursor-pointer">
+                </div>
+            </div>
+
+            <div class="mb-4 border-t border-gray-100 pt-3">
+                <h3 class="text-xs font-semibold text-gray-500 uppercase mb-2">Расход кабеля (0 - 300 м)</h3>
+                <div class="mb-4">
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-gray-700">🔌 Кабель UTP 4*2*0.52</span>
+                        <span class="font-bold text-blue-600"><span id="utp_val">0</span> м</span>
+                    </div>
+                    <input type="range" id="scud_utp" min="0" max="300" step="10" value="0" oninput="updateScudSliders()" class="w-full accent-blue-600 h-2 bg-gray-100 rounded-lg cursor-pointer">
+                </div>
+                <div class="mb-4">
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-gray-700">🔌 Провод ШВВП 2*0,75мм</span>
+                        <span class="font-bold text-blue-600"><span id="shvvp_val">0</span> м</span>
+                    </div>
+                    <input type="range" id="scud_shvvp" min="0" max="300" step="10" value="0" oninput="updateScudSliders()" class="w-full accent-blue-600 h-2 bg-gray-100 rounded-lg cursor-pointer">
+                </div>
+                <div class="mb-4">
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-gray-700">🔌 Кабель ВВГнг 3*1,5мм</span>
+                        <span class="font-bold text-blue-600"><span id="vvg_val">0</span> м</span>
+                    </div>
+                    <input type="range" id="scud_vvg" min="0" max="300" step="10" value="0" oninput="updateScudSliders()" class="w-full accent-blue-600 h-2 bg-gray-100 rounded-lg cursor-pointer">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 border-t border-gray-100 pt-3 mb-4">
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Бокс под выключатель</label>
+                    <select id="scud_box_switch" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                        <option value="0">Не нужен</option>
+                        <option value="1">1 шт.</option><option value="2">2 шт.</option>
+                        <option value="3">3 шт.</option><option value="4">4 шт.</option><option value="5">5 шт.</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Автомат выключатель</label>
+                    <select id="scud_aut" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                        <option value="no">Не нужен</option>
+                        <option value="6">6 A</option>
+                        <option value="10">10 A</option>
+                        <option value="16">16 A</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 border-t border-gray-100 pt-3">
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Хомуты-стяжки (уп)</label>
+                    <select id="scud_zip_ties" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-2 py-1.5 text-xs focus:outline-none">
+                        <option value="0">Не нужны</option>
+                        <option value="0.5">0.5 уп.</option>
+                        <option value="1">1 уп.</option>
+                        <option value="1.5">1.5 уп.</option>
+                        <option value="2">2 уп.</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Изолента (шт)</label>
+                    <select id="scud_electrical_tape" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-2 py-1.5 text-xs focus:outline-none">
+                        <option value="0">Не нужна</option>
+                        <option value="0.3">0.3 шт.</option>
+                        <option value="0.5">0.5 шт.</option>
+                        <option value="1">1 шт.</option>
+                        <option value="2">2 шт.</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-4">
+            <h2 class="text-sm font-bold text-gray-700 uppercase mb-3">Условия монтажа СКУД</h2>
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Высотность</label>
+                    <select id="scud_height" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                        <option value="1.0">Обычная (&lt;3м)</option>
+                        <option value="1.3">Высотные (+30%)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Стесненность</label>
+                    <select id="scud_congested" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                        <option value="no">Не брать</option>
+                        <option value="yes">Брать (+25%)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab_fire" class="tab-content">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-4">
+            <h2 class="text-sm font-bold text-gray-700 uppercase mb-2">Пожарная безопасность</h2>
+            <p class="text-xs text-gray-400 mb-4">Готовое предложение под ключ на базе сертифицированных ППКОП и датчиков дыма/тепла.</p>
+            <div class="mb-4">
+                <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Количество пожарных извещателей</label>
+                <div class="flex items-center gap-2 mt-1">
+                    <button onclick="changeVal('fire_det', -1)" class="w-8 h-8 bg-gray-100 active:bg-gray-200 rounded-lg font-bold text-lg">-</button>
+                    <span id="fire_det_count" class="w-12 text-center font-semibold">5</span>
+                    <button onclick="changeVal('fire_det', 1)" class="w-8 h-8 bg-gray-100 active:bg-gray-200 rounded-lg font-bold text-lg">+</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab_security" class="tab-content">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-4">
+            <h2 class="text-sm font-bold text-gray-700 uppercase mb-2">Охранная сигнализация ОС</h2>
+            <p class="text-xs text-gray-400 mb-4">Расчет охранного комплекта (Прибор контроля, датчики движения, СМК-герконы на двери и сирены).</p>
+            <div class="mb-4">
+                <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Количество датчиков (движения/окна)</label>
+                <div class="flex items-center gap-2 mt-1">
+                    <button onclick="changeVal('sec_det', -1)" class="w-8 h-8 bg-gray-100 active:bg-gray-200 rounded-lg font-bold text-lg">-</button>
+                    <span id="sec_det_count" class="w-12 text-center font-semibold">4</span>
+                    <button onclick="changeVal('sec_det', 1)" class="w-8 h-8 bg-gray-100 active:bg-gray-200 rounded-lg font-bold text-lg">+</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-lg fixed bottom-4 left-4 right-4 max-w-md mx-auto z-50">
+        <button onclick="sendDataToBot()" class="w-full bg-blue-600 hover:bg-blue-500 active:scale-[0.98] transition text-white font-bold py-3 px-4 rounded-xl text-center shadow-md text-sm">
+            Рассчитать смету и получить PDF! 🚀
+        </button>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        let currentTab = 'cctv';
+        let counts = { indoor: 2, outdoor: 2, fire_det: 5, sec_det: 4 };
+
+        function switchTab(tabId) {
+            currentTab = tabId;
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(`tab_${tabId}`).classList.add('active');
+
+            ['cctv', 'scud', 'fire', 'security'].forEach(t => {
+                const btn = document.getElementById(`tab_btn_${t}`);
+                if(t === tabId) {
+                    btn.className = "flex-1 text-center py-2 px-2 rounded-lg text-xs font-bold transition bg-white text-blue-600 shadow-sm whitespace-nowrap";
+                } else {
+                    btn.className = "flex-1 text-center py-2 px-2 rounded-lg text-xs font-bold transition text-gray-600 whitespace-nowrap";
+                }
+            });
+        }
+
+        function changeVal(type, direction) {
+            counts[type] = Math.max(0, counts[type] + direction);
+            const isDetector = type === 'fire_det' || type === 'sec_det';
+            const suffix = isDetector ? '_det_count' : '_count';
+            document.getElementById(`${type}${suffix}`).innerText = counts[type];
+        }
+
+        function updateSliders() {
+            document.getElementById('gofra_val').innerText = document.getElementById('gofra').value;
+            document.getElementById('korob_val').innerText = document.getElementById('korob').value;
+            document.getElementById('air_val').innerText = document.getElementById('air').value;
+            document.getElementById('shtroba_val').innerText = document.getElementById('shtroba').value;
+        }
+
+        function updateCctvMaterials() {
+            document.getElementById('cctv_utp_val').innerText = document.getElementById('cctv_utp_cable').value;
+        }
+
+        function updateScudTraverses() {
+            document.getElementById('scud_gofra_val').innerText = document.getElementById('scud_gofra').value;
+            document.getElementById('scud_korob_val').innerText = document.getElementById('scud_korob').value;
+            document.getElementById('scud_air_val').innerText = document.getElementById('scud_air').value;
+            document.getElementById('scud_shtroba_val').innerText = document.getElementById('scud_shtroba').value;
+        }
+
+        function updateScudSliders() {
+            document.getElementById('utp_val').innerText = document.getElementById('scud_utp').value;
+            document.getElementById('shvvp_val').innerText = document.getElementById('scud_shvvp').value;
+            document.getElementById('vvg_val').innerText = document.getElementById('scud_vvg').value;
+        }
+
+        function sendDataToBot() {
+            let data = {
+                calc_type: currentTab,
+                client_name: document.getElementById('client_name').value
+            };
+
+            if (currentTab === 'cctv') {
+                data.equip_class = document.getElementById('equip_class').value;
+                data.indoor = counts.indoor;
+                data.outdoor = counts.outdoor;
+                data.boxes = parseInt(document.getElementById('cctv_boxes').value);
+                data.dvr_ports = document.getElementById('dvr_ports').value;
+                data.poe_ports = document.getElementById('poe_ports').value;
+                
+                // Трассы
+                data.gofra = parseInt(document.getElementById('gofra').value);
+                data.korob = parseInt(document.getElementById('korob').value);
+                data.air = parseInt(document.getElementById('air').value);
+                data.shtroba = parseInt(document.getElementById('shtroba').value);
+                
+                // Расходники
+                data.utp_cable = parseInt(document.getElementById('cctv_utp_cable').value);
+                data.connectors = parseInt(document.getElementById('cctv_connectors').value);
+                data.zip_ties = parseFloat(document.getElementById('cctv_zip_ties').value);
+                data.electrical_tape = parseFloat(document.getElementById('cctv_electrical_tape').value);
+                
+                data.hdd = document.getElementById('hdd').value;
+                
+                // Условия
+                data.placement = document.getElementById('cctv_placement').value;
+                data.base_type = document.getElementById('cctv_base_type').value;
+                data.height = document.getElementById('height').value;
+                data.congested = document.getElementById('congested').value;
+            } 
+            else if (currentTab === 'scud') {
+                data.controller = parseInt(document.getElementById('scud_controller').value);
+                data.lock = document.getElementById('scud_lock').value;
+                data.latch = document.getElementById('scud_latch').value;
+                data.rigel = document.getElementById('scud_rigel').value;
+                data.readers = parseInt(document.getElementById('scud_readers').value);
+                data.buttons = parseInt(document.getElementById('scud_buttons').value);
+                data.key_type = document.getElementById('scud_key_type').value;
+                data.keys_qty = parseInt(document.getElementById('scud_keys_qty').value) || 0;
+                
+                data.bp = document.getElementById('scud_bp').value;
+                data.akb = document.getElementById('scud_akb').value;
+                data.er115 = parseInt(document.getElementById('scud_er115').value);
+                data.btn_street = parseInt(document.getElementById('scud_btn_street').value);
+                data.fire_ukvk = document.getElementById('scud_fire_ukvk').value;
+                data.boxes = parseInt(document.getElementById('scud_boxes').value);
+                
+                // Трассы СКУД
+                data.gofra = parseInt(document.getElementById('scud_gofra').value);
+                data.korob = parseInt(document.getElementById('scud_korob').value);
+                data.air = parseInt(document.getElementById('scud_air').value);
+                data.shtroba = parseInt(document.getElementById('scud_shtroba').value);
+
+                // Расход кабеля
+                data.utp = parseInt(document.getElementById('scud_utp').value);
+                data.shvvp = parseInt(document.getElementById('scud_shvvp').value);
+                data.vvg = parseInt(document.getElementById('scud_vvg').value);
+                
+                data.box_switch = parseInt(document.getElementById('scud_box_switch').value);
+                data.aut = document.getElementById('scud_aut').value;
+
+                // Расходники СКУД
+                data.zip_ties = parseFloat(document.getElementById('scud_zip_ties').value);
+                data.electrical_tape = parseFloat(document.getElementById('scud_electrical_tape').value);
+
+                // Условия
+                data.placement = document.getElementById('scud_placement').value;
+                data.base_type = document.getElementById('scud_base_type').value;
+                data.height = document.getElementById('scud_height').value;
+                data.congested = document.getElementById('scud_congested').value;
+            } 
+            else if (currentTab === 'fire') {
+                data.detectors = counts.fire_det;
+            } 
+            else if (currentTab === 'security') {
+                data.detectors = counts.sec_det;
+            }
+
+            tg.sendData(JSON.stringify(data));
+        }
+    </script>
+</body>
+</html>
